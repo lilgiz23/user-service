@@ -1,0 +1,28 @@
+### Создать пользователя
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "name": "Петр",
+  "email": "petr@test.com",
+  "age": 28
+}
+
+### Получить всех пользователей
+GET http://localhost:8080/api/users
+
+### Получить пользователя по ID
+GET http://localhost:8080/api/users/6
+
+### Обновить пользователя
+PUT http://localhost:8080/api/users/6
+Content-Type: application/json
+
+{
+  "name": "Петр Иванов",
+  "email": "petr.ivanov@test.com",
+  "age": 29
+}
+
+### Удалить пользователя
+DELETE http://localhost:8080/api/users/6

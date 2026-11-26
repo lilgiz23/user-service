@@ -1,41 +1,43 @@
 
 package org.example.service;
 
-import org.example.dao.UserDao;
 import org.example.entity.User;
+import org.example.repository.UserRepository;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+@Service
 public class UserService {
 
-    private final UserDao userDao;
+    private final UserRepository userRepository;
 
-    public UserService(UserDao userDao) {
-        this.userDao = userDao;
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
     }
 
     // CREATE
-    public void createUser(String name, String email, int age) {
+    public User createUser(String name, String email, int age) {
         User user = new User(name, email, age);
-        userDao.save(user);
+        return userRepository.save(user);
     }
 
     // READ
     public User getUserById(Long id) {
-        return userDao.findById(id);
+        return userRepository.findById(id).orElse(null);
     }
 
     public List<User> getAllUsers() {
-        return userDao.findAll();
+        return userRepository.findAll();
     }
 
     // UPDATE
-    public void updateUser(User user) {
-        userDao.update(user);
+    public User updateUser(User user) {
+        return userRepository.save(user);
     }
 
     // DELETE
     public void deleteUser(Long id) {
-        userDao.delete(id);
+        userRepository.deleteById(id);
     }
 }

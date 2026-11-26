@@ -1,7 +1,8 @@
+
 package org.example.service;
 
-import org.example.dao.UserDao;
 import org.example.entity.User;
+import org.example.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -9,95 +10,82 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import org.mockito.ArgumentCaptor;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
 
     @Mock
-    private UserDao userDao;
+    private UserRepository userRepository;
 
     @InjectMocks
     private UserService userService;
 
     @Test
     void getUserById_shouldReturnUser() {
-        // Arrange
+
         User user = new User("Иван", "ivan@mail.com", 30);
 
-        when(userDao.findById(1L)).thenReturn(user);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        // Act
         User result = userService.getUserById(1L);
 
-        // Assert
         assertEquals(user, result);
-        verify(userDao).findById(1L);
+        verify(userRepository).findById(1L);
     }
 
     @Test
     void getAllUsers_shouldReturnAllUsers() {
-        // Arrange
+
         User user1 = new User("Иван", "ivan@mail.com", 30);
         User user2 = new User("Анна", "anna@mail.com", 25);
 
         List<User> users = List.of(user1, user2);
 
-        when(userDao.findAll()).thenReturn(users);
+        when(userRepository.findAll()).thenReturn(users);
 
-        // Act
         List<User> result = userService.getAllUsers();
 
-        // Assert
         assertEquals(2, result.size());
         assertEquals(users, result);
-        verify(userDao).findAll();
+        verify(userRepository).findAll();
     }
-
 
     @Test
     void createUser_shouldSaveUser() {
-        // Arrange
-        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
 
-        // Act
-        userService.createUser("Иван", "ivan@mail.com", 30);
+        when(userRepository.save(any(User.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Assert
-        verify(userDao).save(captor.capture());
+        User result = userService.createUser("Иван", "ivan@mail.com", 30);
 
-        User savedUser = captor.getValue();
+        assertEquals("Иван", result.getName());
+        assertEquals("ivan@mail.com", result.getEmail());
+        assertEquals(30, result.getAge());
 
-        assertEquals("Иван", savedUser.getName());
-        assertEquals("ivan@mail.com", savedUser.getEmail());
-        assertEquals(30, savedUser.getAge());
+        verify(userRepository).save(any(User.class));
     }
 
     @Test
-    void updateUser_shouldCallDaoUpdate() {
-        // Arrange
+    void updateUser_shouldCallRepositorySave() {
+
         User user = new User("Иван", "ivan@mail.com", 30);
 
-        // Act
         userService.updateUser(user);
 
-        // Assert
-        verify(userDao).update(user);
+        verify(userRepository).save(user);
     }
 
     @Test
-    void deleteUser_shouldCallDaoDelete() {
-        // Arrange
+    void deleteUser_shouldCallRepositoryDelete() {
+
         Long userId = 1L;
 
-        // Act
         userService.deleteUser(userId);
 
-        // Assert
-        verify(userDao).delete(userId);
+        verify(userRepository).deleteById(userId);
     }
 }
