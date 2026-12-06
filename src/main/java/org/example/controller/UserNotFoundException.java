@@ -1,4 +1,3 @@
-
 package org.example.controller;
 
 public class UserNotFoundException extends RuntimeException {

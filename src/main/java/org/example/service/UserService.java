@@ -1,8 +1,9 @@
-
 package org.example.service;
 
 import org.example.entity.User;
 import org.example.repository.UserRepository;
+import org.example.event.UserEvent;
+import org.example.kafka.KafkaProducerService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -11,15 +12,26 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final KafkaProducerService kafkaProducerService;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(
+            UserRepository userRepository,
+            KafkaProducerService kafkaProducerService
+    ) {
         this.userRepository = userRepository;
+        this.kafkaProducerService = kafkaProducerService;
     }
 
     // CREATE
     public User createUser(String name, String email, int age) {
         User user = new User(name, email, age);
-        return userRepository.save(user);
+
+        User savedUser = userRepository.save(user);
+
+        UserEvent event = new UserEvent("CREATE", savedUser.getEmail());
+        kafkaProducerService.sendUserEvent(event);
+
+        return savedUser;
     }
 
     // READ
@@ -38,6 +50,15 @@ public class UserService {
 
     // DELETE
     public void deleteUser(Long id) {
+        User user = userRepository.findById(id).orElse(null);
+
+        if (user == null) {
+            return;
+        }
+
         userRepository.deleteById(id);
+
+        UserEvent event = new UserEvent("DELETE", user.getEmail());
+        kafkaProducerService.sendUserEvent(event);
     }
 }

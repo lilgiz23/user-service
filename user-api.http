@@ -3,8 +3,8 @@ POST http://localhost:8080/api/users
 Content-Type: application/json
 
 {
-  "name": "Петр",
-  "email": "petr@test.com",
+  "name": "Тест Kafka",
+  "email": "ilgizon23@gmail.com",
   "age": 28
 }
 
@@ -25,4 +25,4 @@ Content-Type: application/json
 }
 
 ### Удалить пользователя
-DELETE http://localhost:8080/api/users/6
+DELETE http://localhost:8080/api/users/10
