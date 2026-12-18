@@ -4,11 +4,24 @@ import org.example.dto.UserDto;
 import org.example.dto.UserMapper;
 import org.example.entity.User;
 import org.example.service.UserService;
+
+import org.springframework.hateoas.CollectionModel;
+import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.Link;
+
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
 import org.springframework.web.bind.annotation.*;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 import java.util.List;
 
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
+
+@Tag(name = "Пользователи", description = "API для управления пользователями")
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
@@ -19,46 +32,85 @@ public class UserController {
         this.userService = userService;
     }
 
-    // Получить всех пользователей
+    @Operation(summary = "Получить всех пользователей",
+            description = "Возвращает список всех пользователей")
     @GetMapping
-    public List<UserDto> getAllUsers() {
-        return userService.getAllUsers()
+    public CollectionModel<EntityModel<UserDto>> getAllUsers() {
+
+        List<EntityModel<UserDto>> users = userService.getAllUsers()
                 .stream()
-                .map(UserMapper::toDto)
+                .map(user -> EntityModel.of(
+                        UserMapper.toDto(user),
+                        linkTo(methodOn(UserController.class)
+                                .getUserById(user.getId())).withSelfRel()
+                ))
                 .toList();
+
+        return CollectionModel.of(
+                users,
+                linkTo(methodOn(UserController.class)
+                        .getAllUsers()).withSelfRel()
+        );
     }
 
-    // Получить пользователя по ID
+    @Operation(summary = "Получить пользователя по ID",
+            description = "Возвращает пользователя по указанному идентификатору")
     @GetMapping("/{id}")
-    public UserDto getUserById(@PathVariable Long id) {
+    public EntityModel<UserDto> getUserById(@PathVariable Long id) {
+
         User user = userService.getUserById(id);
 
         if (user == null) {
             throw new UserNotFoundException(id);
         }
 
-        return UserMapper.toDto(user);
+        UserDto userDto = UserMapper.toDto(user);
+
+        return EntityModel.of(
+                userDto,
+                linkTo(methodOn(UserController.class)
+                        .getUserById(id)).withSelfRel(),
+                linkTo(methodOn(UserController.class)
+                        .getAllUsers()).withRel("all-users")
+        );
     }
 
-    // Создать пользователя
+    @Operation(summary = "Создать пользователя",
+            description = "Создаёт нового пользователя и возвращает его данные")
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public UserDto createUser(@RequestBody UserDto userDto) {
+    public ResponseEntity<EntityModel<UserDto>> createUser(
+            @RequestBody UserDto userDto) {
+
         User user = userService.createUser(
                 userDto.getName(),
                 userDto.getEmail(),
                 userDto.getAge()
         );
 
-        return UserMapper.toDto(user);
+        UserDto createdUserDto = UserMapper.toDto(user);
+
+        Link selfLink = linkTo(methodOn(UserController.class)
+                .getUserById(user.getId())).withSelfRel();
+
+        EntityModel<UserDto> response = EntityModel.of(
+                createdUserDto,
+                selfLink,
+                linkTo(methodOn(UserController.class)
+                        .getAllUsers()).withRel("all-users")
+        );
+
+        return ResponseEntity
+                .created(selfLink.toUri())
+                .body(response);
     }
 
-    // Обновить пользователя
+    @Operation(summary = "Обновить пользователя",
+            description = "Обновляет данные существующего пользователя по его идентификатору")
     @PutMapping("/{id}")
-    public UserDto updateUser(
+    public EntityModel<UserDto> updateUser(
             @PathVariable Long id,
-            @RequestBody UserDto userDto
-    ) {
+            @RequestBody UserDto userDto) {
+
         User existingUser = userService.getUserById(id);
 
         if (existingUser == null) {
@@ -71,13 +123,21 @@ public class UserController {
 
         User updatedUser = userService.updateUser(existingUser);
 
-        return UserMapper.toDto(updatedUser);
+        return EntityModel.of(
+                UserMapper.toDto(updatedUser),
+                linkTo(methodOn(UserController.class)
+                        .getUserById(id)).withSelfRel(),
+                linkTo(methodOn(UserController.class)
+                        .getAllUsers()).withRel("all-users")
+        );
     }
 
-    // Удалить пользователя
+    @Operation(summary = "Удалить пользователя",
+            description = "Удаляет пользователя по указанному идентификатору")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteUser(@PathVariable Long id) {
+
         User user = userService.getUserById(id);
 
         if (user == null) {
